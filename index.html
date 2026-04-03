@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Education Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-main: #0b0e11;
+            --bg-sidebar: #15191c;
+            --accent: #3d5afe;
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --card-bg: #1e252b;
+        }
+
+        body { margin: 0; font-family: 'Inter', 'Segoe UI', sans-serif; background: var(--bg-main); color: var(--text-primary); display: flex; height: 100vh; overflow: hidden; }
+
+        /* Sidebar Profissional */
+        .sidebar { width: 350px; background: var(--bg-sidebar); border-right: 1px solid #2d3748; display: flex; flex-direction: column; box-shadow: 10px 0 15px rgba(0,0,0,0.3); z-index: 10; }
+        .sidebar-header { padding: 30px 20px; text-align: center; border-bottom: 1px solid #2d3748; }
+        .sidebar-header h2 { margin: 0; font-size: 1.2rem; letter-spacing: 1px; color: var(--accent); text-transform: uppercase; }
+
+        .lista-aulas { flex: 1; overflow-y: auto; padding: 20px; }
+        .aula-card { 
+            background: var(--card-bg); padding: 15px; border-radius: 12px; margin-bottom: 12px; cursor: pointer; 
+            transition: all 0.3s ease; border: 1px solid transparent; display: flex; align-items: center; gap: 15px;
+        }
+        .aula-card:hover { transform: translateY(-3px); border-color: var(--accent); background: #252d35; }
+        .aula-card i { color: var(--accent); font-size: 1.2rem; }
+        .aula-info { display: flex; flex-direction: column; }
+        .aula-info span { font-size: 0.8rem; color: var(--text-secondary); }
+
+        /* Área do Admin */
+        .admin-section { padding: 20px; background: #1a202c; border-top: 1px solid #2d3748; }
+        .hidden { display: none !important; }
+        input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #2d3748; background: #0b0e11; color: white; }
+        .btn-adm { width: 100%; padding: 12px; background: var(--accent); border: none; color: white; font-weight: bold; cursor: pointer; border-radius: 8px; transition: 0.3s; }
+        .btn-adm:hover { filter: brightness(1.2); }
+
+        /* Main Content */
+        .main { flex: 1; padding: 40px; display: flex; flex-direction: column; align-items: center; overflow-y: auto; }
+        .video-container { width: 100%; max-width: 1000px; position: relative; border-radius: 20px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8); background: #000; aspect-ratio: 16/9; }
+        iframe { width: 100%; height: 100%; border: none; }
+
+        .content-header { width: 100%; max-width: 1000px; margin-top: 30px; display: flex; justify-content: space-between; align-items: center; }
+        .title-area h1 { margin: 0; font-size: 1.8rem; }
+        .btn-download { 
+            background: #2d3748; color: white; padding: 12px 25px; border-radius: 10px; text-decoration: none; 
+            font-weight: 600; display: flex; align-items: center; gap: 10px; transition: 0.3s;
+        }
+        .btn-download:hover { background: #4a5568; }
+
+        .btn-unlock { background: none; border: 1px dashed #4a5568; color: #4a5568; cursor: pointer; padding: 5px 10px; font-size: 0.7rem; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2><i class="fa-solid fa-graduation-cap"></i> Portal Academy</h2>
+        </div>
+        
+        <div id="listaAulas" class="lista-aulas">
+            </div>
+
+        <button class="btn-unlock" onclick="liberarAdmin()">Acesso Administrativo</button>
+        
+        <div id="adminPanel" class="admin-section hidden">
+            <h4 style="margin-top:0">Novo Conteúdo</h4>
+            <input type="text" id="titulo" placeholder="Título da Aula">
+            <input type="text" id="video" placeholder="Link do Vídeo (YouTube)">
+            <input type="text" id="download" placeholder="Link de Material (Drive)">
+            <button class="btn-adm" onclick="salvarAula()">Publicar Aula</button>
+        </div>
+    </div>
+
+    <div class="main">
+        <div class="video-container">
+            <iframe id="display-video" src="" allowfullscreen></iframe>
+        </div>
+        
+        <div class="content-header">
+            <div class="title-area">
+                <h1 id="display-titulo">Selecione uma aula</h1>
+                <p id="display-status" style="color: var(--text-secondary)">Bem-vindo de volta!</p>
+            </div>
+            <a id="display-download" href="#" class="btn-download hidden" target="_blank">
+                <i class="fa-solid fa-cloud-arrow-down"></i> Material de Apoio
+            </a>
+        </div>
+    </div>
+
+    <script>
+        const SENHA_ADM = "1234"; // Mude sua senha aqui!
+        let aulas = JSON.parse(localStorage.getItem('portal_pro_v1')) || [];
+
+        function liberarAdmin() {
+            let pass = prompt("Digite a senha de administrador:");
+            if(pass === SENHA_ADM) {
+                document.getElementById('adminPanel').classList.remove('hidden');
+            } else {
+                alert("Acesso negado.");
+            }
+        }
+
+        function salvarAula() {
+            const t = document.getElementById('titulo').value;
+            let v = document.getElementById('video').value;
+            const d = document.getElementById('download').value;
+
+            // Tratamento de Link YouTube
+            if(v.includes("watch?v=")) v = v.replace("watch?v=", "embed/").split('&')[0];
+            else if(v.includes("youtu.be/")) v = "https://www.youtube.com/embed/" + v.split('youtu.be/')[1].split('?')[0];
+
+            if(!t || !v) return alert("Preencha os campos obrigatórios!");
+
+            aulas.push({ titulo: t, video: v, download: d });
+            localStorage.setItem('portal_pro_v1', JSON.stringify(aulas));
+            
+            document.getElementById('titulo').value = '';
+            document.getElementById('video').value = '';
+            document.getElementById('download').value = '';
+            
+            render();
+        }
+
+        function render() {
+            const container = document.getElementById('listaAulas');
+            container.innerHTML = '';
+            
+            aulas.forEach((aula, i) => {
+                container.innerHTML += `
+                    <div class="aula-card" onclick="tocar(${i})">
+                        <i class="fa-solid fa-play-circle"></i>
+                        <div class="aula-info">
+                            <strong>${aula.titulo}</strong>
+                            <span>Módulo 01 • Aula ${i+1}</span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function tocar(i) {
+            const aula = aulas[i];
+            document.getElementById('display-video').src = aula.video + "?rel=0&modestbranding=1";
+            document.getElementById('display-titulo').innerText = aula.titulo;
+            document.getElementById('display-status').innerText = "Assistindo agora";
+            
+            const btn = document.getElementById('display-download');
+            if(aula.download) {
+                btn.href = aula.download;
+                btn.classList.remove('hidden');
+            } else {
+                btn.classList.add('hidden');
+            }
+        }
+
+        render();
+    </script>
+</body>
+</html>
